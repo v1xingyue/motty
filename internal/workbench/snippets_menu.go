@@ -72,9 +72,10 @@ func (state *State) declareSnippetMenu() {
 	icon := func(kind uint8) gfx.Icon { return lucideIcons[kind] }
 	var rows menuRows
 	if menu.pick {
+		background := menu.index >= 0 && menu.index < len(state.snippets.list) && state.snippets.list[menu.index].Background
 		for i := range state.sessions {
 			session := &state.sessions[i]
-			if session.term == nil {
+			if session.term == nil && (!background || session.conn == nil) {
 				continue
 			}
 			current := ""
@@ -124,7 +125,8 @@ func (state *State) chooseSnippetMenu(id gfx.ID) {
 	menu := state.snippetMenu
 	index := menu.index
 	if id.Scope() == hitSnippetPickList {
-		if session, ok := state.sessionByIDPointer(uint32(item(id))); ok && session.term != nil {
+		if session, ok := state.sessionByIDPointer(uint32(item(id))); ok &&
+			(session.term != nil || index >= 0 && index < len(state.snippets.list) && state.snippets.list[index].Background && session.conn != nil) {
 			state.sendSnippetPicked(index, session)
 		}
 		return
@@ -132,7 +134,7 @@ func (state *State) chooseSnippetMenu(id gfx.ID) {
 	switch id {
 	case hitSnippetMenuSend:
 		if menu.fromBar {
-			if state.sendSnippet(index) {
+			if state.sendSnippet(index) && (index < 0 || index >= len(state.snippets.list) || !state.snippets.list[index].Background) {
 				state.returnKeyboardToTerminal()
 			}
 		} else {
